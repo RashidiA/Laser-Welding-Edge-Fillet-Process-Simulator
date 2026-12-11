@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laser Edge Fillet Process Window Simulator</title>
+<meta name="description" content="Interactive edge-fillet laser welding penetration and process window simulator for automotive sheet metal. Runs fully in the browser.">
+<style>
+:root{--bg:#0b1220;--panel:#111a2c;--panel2:#16213a;--line:#25324d;--txt:#e6edf7;--mut:#8fa2c0;--acc:#f472b6;--ok:#34d399;--cold:#fbbf24;--hot:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#1a1030,#0b1220)}
+h1{font-size:19px;margin:0}
+.sub{color:var(--mut);font-size:12.5px;margin-top:3px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.badge{font-size:11.5px;padding:3px 9px;border-radius:999px;background:#3a1535;border:1px solid #7a2a6a;color:#ffb4e3}
+.lang{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.lang button{background:transparent;color:var(--mut);border:0;padding:7px 12px;font-weight:700;cursor:pointer}
+.lang button.on{background:var(--acc);color:#2a0a1e}
+main{display:grid;grid-template-columns:320px 1fr;gap:14px;padding:14px;max-width:1500px;margin:auto}
+@media(max-width:940px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin:0 0 10px}
+.ctl{margin-bottom:12px}
+.ctl .row{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;gap:8px}
+.ctl .row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc)}
+select{width:100%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px;font-size:14px}
+.fixed{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.fixed span:last-child{font-weight:700;text-align:right}
+button.btn{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:600;font-size:13px}
+button.btn:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#2a0a1e;border-color:var(--acc)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi small{color:var(--mut);font-size:11.5px;display:block}
+.kpi b{font-size:22px;font-variant-numeric:tabular-nums}
+.kpi i{font-style:normal;font-size:12px;color:var(--mut)}
+.st-ok{color:var(--ok)}.st-cold{color:var(--cold)}.st-hot{color:var(--hot)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:var(--panel);color:var(--mut);border:1px solid var(--line);border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:600}
+.tabs button.on{color:#2a0a1e;background:var(--acc);border-color:var(--acc)}
+.pane{display:none}.pane.on{display:block}
+canvas{width:100%;display:block;border-radius:10px;background:#0a1020;touch-action:none}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--mut);margin:8px 2px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.note{font-size:12.5px;color:var(--mut);line-height:1.5;margin-top:8px}
+.warn{border-left:3px solid var(--cold);padding:8px 10px;background:#2a2410;border-radius:0 8px 8px 0;font-size:12.5px;color:#f6dd9a;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+th{color:var(--mut);font-weight:600}
+code{background:#0a1020;padding:2px 6px;border-radius:5px;color:#ffc2e6}
+.formula{font-size:15px;background:#0a1020;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+footer{padding:18px;text-align:center;color:var(--mut);font-size:12px}
+@media print{body{background:#fff;color:#000}.card,.kpi{border-color:#bbb;background:#fff}header,.tabs,.btns,.lang{display:none}canvas{border:1px solid #bbb}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 data-i="title">Laser Edge Fillet Process Window Simulator</h1>
+    <div class="sub" data-i="subtitle">Empirical penetration model for edge-fillet laser welding of automotive sheet metal &middot; runs fully in your browser</div>
+    <div class="badges"><span class="badge">&lambda; 1030 nm</span><span class="badge">M = 4.8 (8 mm&middot;mrad)</span><span class="badge">TruDisk 6002</span><span class="badge" data-i="bMat">Automotive steel sheet</span></div>
+  </div>
+  <div class="lang"><button id="l-en" class="on">EN</button><button id="l-bm">BM</button></div>
+</header>
+
+<main>
+  <aside>
+    <div class="card">
+      <h2 data-i="hSet">Welding settings</h2>
+      <div class="ctl"><div class="row"><span data-i="pw">Laser power</span><b><span id="vP">2700</span> W</b></div><input id="sP" type="range" min="200" max="4000" step="50" value="2700"></div>
+      <div class="ctl"><div class="row"><span data-i="spd">Weld speed</span><b><span id="vS">100</span> mm/s</b></div><input id="sS" type="range" min="20" max="200" step="5" value="100"></div>
+      <div class="ctl"><div class="row"><span data-i="def">Defocus (Z direction)</span><b><span id="vZ">1.0</span> mm</b></div><input id="sZ" type="range" min="0" max="10" step="0.1" value="1"></div>
+      <div class="ctl"><div class="row"><span data-i="d0">Laser spot diameter (initial)</span><b><span id="vD">0.60</span> mm</b></div><input id="sD" type="range" min="0.2" max="1.2" step="0.05" value="0.6"></div>
+      <div class="ctl"><div class="row"><span data-i="thk">Sheet thickness, lower (base)</span><b><span id="vT">0.65</span> mm</b></div><input id="sT" type="range" min="0.4" max="2.5" step="0.05" value="0.65"></div>
+      <div class="ctl"><div class="row"><span data-i="thu">Sheet thickness, upper</span><b><span id="vTu">0.65</span> mm</b></div><input id="sTu" type="range" min="0.4" max="2.5" step="0.05" value="0.65"></div>
+      <div class="ctl"><div class="row"><span data-i="yo">Y offset from upper-sheet edge</span><b><span id="vYo">0.00</span> mm</b></div><input id="sYo" type="range" min="0" max="0.3" step="0.01" value="0"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2 data-i="hFix">Equipment &amp; material (fixed)</h2>
+      <div class="fixed"><span data-i="laser">Laser</span><span>TruDisk 6002 &middot; 120&ndash;6000 W</span></div>
+      <div class="fixed"><span data-i="wl">Wavelength</span><span>1030 nm</span></div>
+      <div class="fixed"><span data-i="bq">Beam parameter M</span><span>4.8 <em style="font-weight:400;color:var(--mut)">@ 8 mm&middot;mrad</em></span></div>
+      <div class="fixed"><span>K &middot; T<sub>m</sub></span><span>45 W/m&middot;K &times; 1723</span></div>
+      <div class="fixed"><span data-i="mat">Material</span><span data-i="matV">Automotive sheet metal</span></div>
+      <div class="fixed"><span data-i="joint">Joint</span><span data-i="jointV">Edge fillet (lap)</span></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2 data-i="hCrit">Acceptance window</h2>
+      <div class="ctl"><div class="row"><span data-i="minP">Minimum penetration</span><b><span id="vMin">0.30</span> mm</b></div><input id="sMin" type="range" min="0.1" max="1" step="0.05" value="0.3"></div>
+      <div class="ctl"><div class="row"><span data-i="maxP">Maximum (% of base thickness)</span><b><span id="vMax">90</span> %</b></div><input id="sMax" type="range" min="40" max="100" step="5" value="90"></div>
+      <div class="note" data-i="critNote">Acceptance from the calculator: 0.3 mm &lt; P &lt; 90% of the base sheet thickness. Below the minimum there is a risk of lack of fusion; above the maximum the weld can break through the bottom surface.</div>
+      <div class="btns"><button class="btn" id="bSug" data-i="sug">Suggest power for this speed</button><button class="btn" id="bCsv">CSV</button><button class="btn" id="bPrint">&#128424;</button></div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="kpis">
+      <div class="kpi"><small data-i="kP">Penetration depth</small><b id="kP">--</b> <i>mm</i></div>
+      <div class="kpi"><small data-i="kPct">of base thickness</small><b id="kPct">--</b> <i>%</i></div>
+      <div class="kpi"><small data-i="kSt">Status</small><b id="kSt">--</b></div>
+      <div class="kpi"><small data-i="kB">Spot diameter (final)</small><b id="kB">--</b> <i>mm</i></div>
+      <div class="kpi"><small data-i="kHI">Energy per length</small><b id="kHI">--</b> <i>J/mm</i></div>
+    </div>
+    <div class="card" style="margin-bottom:14px;padding:10px 14px"><span id="win" style="font-size:13.5px"></span></div>
+    <div class="tabs">
+      <button data-p="p1" class="on" data-i="t1">Process window</button>
+      <button data-p="p2" data-i="t2">3D window</button>
+      <button data-p="p3" data-i="t3">Weld section</button>
+      <button data-p="p4" data-i="t4">Slices</button>
+      <button data-p="p5" data-i="t5">Model &amp; notes</button>
+    </div>
+
+    <div class="pane on" id="p1"><div class="card">
+      <div class="btns" style="margin:0 0 10px"><button class="btn pri" id="mGrid" data-i="mGrid">Grid</button><button class="btn" id="mSmooth" data-i="mSmooth">Smooth map</button></div>
+      <canvas id="cHeat"></canvas>
+      <div class="legend"><span style="--c:#c6efce" data-i="lOk">Acceptable</span><span style="--c:#fde3a7" data-i="lCold">Too low penetration</span><span style="--c:#ffc7ce" data-i="lHot">Too deep / break-through risk</span></div>
+      <div class="note" data-i="heatNote">Click a cell to set the operating point. Values are penetration depth in mm at the current defocus and spot size.</div>
+    </div></div>
+
+    <div class="pane" id="p2"><div class="card">
+      <div class="btns" style="margin:0 0 10px;align-items:center">
+        <label style="font-size:13px" data-i="sAxL">Slice plane at fixed</label>
+        <select id="sAx" style="width:auto"><option value="Z">Defocus (Z)</option><option value="P">Laser power (P)</option><option value="S">Weld speed (S)</option></select>
+        <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="cLink" checked> <span data-i="sLink">Follow operating point</span></label>
+        <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="cLobe" checked> <span data-i="sLobe">Show limit surfaces</span></label>
+      </div>
+      <div class="ctl"><div class="row"><span id="sSlLab">Slice</span><b id="vSl"></b></div><input id="sSl" type="range" min="0" max="10" step="0.1" value="1"></div>
+      <div class="grid2"><div><canvas id="c3d"></canvas></div><div><canvas id="cV2"></canvas></div></div>
+      <div class="legend"><span style="--c:#a5d46a" data-i="lOk2">Acceptable (colour = penetration)</span><span style="--c:#cfd6df" data-i="lCold">Too low penetration</span><span style="--c:#ff7a00" data-i="lHot">Too deep / break-through risk</span><span style="--c:#fff" data-i="l3d">Operating point</span></div>
+      <div class="note" data-i="n3d">Left: the blue surface is the minimum-penetration limit and the red surface is the break-through limit; the space between them is the acceptable weld lobe. The plane is the slice, coloured by penetration inside the lobe. Drag to rotate, scroll or pinch to zoom. Right: the same slice as a 2D map; click it to move the operating point.</div>
+      <div class="btns"><button class="btn" id="b3dReset" data-i="reset">Reset view</button></div>
+    </div></div>
+
+    <div class="pane" id="p3"><div class="card">
+      <canvas id="cSec"></canvas>
+      <div class="note" data-i="nSec">Cross-section of an edge-fillet laser weld on a lap joint (beam travels into the page). Only the penetration depth is calculated; the fusion-zone shape is schematic. Growth in time follows D(t) = P&middot;&radic;(t/T).</div>
+      <div class="btns"><button class="btn" id="bPlay" data-i="pause">Pause</button></div>
+    </div></div>
+
+    <div class="pane" id="p4"><div class="grid2">
+      <div class="card"><canvas id="cS1"></canvas><div class="note" data-i="nS1">Penetration vs laser power at the selected speed and defocus.</div></div>
+      <div class="card"><canvas id="cS2"></canvas><div class="note" data-i="nS2">Penetration vs weld speed at the selected power and defocus.</div></div>
+      <div class="card"><canvas id="cS3"></canvas><div class="note" data-i="nS3">Penetration vs defocus (through the spot-size change).</div></div>
+      <div class="card"><canvas id="cS4"></canvas><div class="note" data-i="nS4">Spot diameter vs defocus.</div></div>
+    </div></div>
+
+    <div class="pane" id="p5"><div class="card">
+      <h2 data-i="hModel">Model</h2>
+      <div class="formula">d = 0.10618 &middot; ( P / (K&middot;T<sub>m</sub>) ) &middot; ( V&middot;b / &kappa; )<sup>&minus;1.2056</sup></div>
+      <div class="note" data-i="m1">d penetration depth, P laser power (W), K thermal conductivity (45 W/m&middot;K), T<sub>m</sub> melting temperature (1723), V weld speed (m/s), b laser beam diameter (m), &kappa; thermal diffusivity (0.9, as used in the calculator). The calculator divides the result by 1000 to give mm, and this app reproduces it exactly.</div>
+      <div class="formula" style="margin-top:12px">b = &radic;( D<sub>0</sub><sup>2</sup> + ( 2&middot;&lambda;&middot;Z&middot;M<sup>2</sup> / D<sub>0</sub> )<sup>2</sup> )</div>
+      <div class="note" data-i="m2">Spot diameter after defocus Z (mm), with &lambda; in mm, initial spot D<sub>0</sub> and beam parameter M. Spot size from the optics: s = 1.27&middot;M&sup2;&middot;&lambda;&middot;f / d (M&sup2; = 23, f = 200 mm, d = 10 mm gives 0.602 mm).</div>
+      <h2 style="margin-top:16px" data-i="hNotes">Notes from the calculator</h2>
+      <table><tr><td>1</td><td data-i="n1">Values marked (*) come from the laser equipment specification.</td></tr>
+      <tr><td>2</td><td data-i="n2">Main parameters: laser spot diameter, laser power and weld speed.</td></tr>
+      <tr><td>3</td><td data-i="n3">Spot diameter can be adjusted by the defocus value in Z (default 0).</td></tr>
+      <tr><td>4</td><td data-i="n4">Acceptance: 0.3 mm &lt; P &lt; 90% of the base sheet thickness.</td></tr>
+      <tr><td>5</td><td data-i="n5">Applicable to automotive sheet metal only.</td></tr>
+      <tr><td>6</td><td data-i="n6">Y offset adjustment: up to 0.3 mm from the upper sheet panel's edge. It is shown in the section view but is not part of the equation.</td></tr></table>
+      <div class="warn" data-i="warn">Teaching and process-development tool built on the empirical factory calculator. Valid only for the stated laser, automotive sheet and joint type. It is not a welding procedure specification. Confirm with test welds and cross-section (macro) inspection.</div>
+    </div></div>
+  </section>
+</main>
+<footer>Laser Edge Fillet Process Window Simulator &middot; Asari-Rashidi &middot; <span data-i="foot">for learning and process development</span></footer>
+
+<script>
+'use strict';
+/* =============================================================== MODEL (identical to the spreadsheet) */
+const LAM = 1030, KTM = 45 * 1723, KAP = 0.9, M_BEAM = 4.8;
+const st = {P: 2700, S: 100, Z: 1, D0: 0.6, T: 0.65, Tu: 0.65, Yo: 0, min: 0.3, max: 90, lang: 'en', mode: 'grid'};
+const beam = (Z, D0) => { D0 = D0 === undefined ? st.D0 : D0; return Math.sqrt(D0 * D0 + Math.pow((2 * (LAM / 1e6) * Z * M_BEAM * M_BEAM) / D0, 2)); };
+const pen = (P, S, Z) => (0.10618 * ((P / KTM) * Math.pow(((S / 1000) * (beam(Z) / 1000)) / KAP, -1.2056))) / 1000;
+const Pfor = (d, S, Z) => d * 1000 / 0.10618 * KTM * Math.pow(((S / 1000) * (beam(Z) / 1000)) / KAP, 1.2056);
+const Sfor = (d, P, Z) => Math.pow(0.10618 * P / (d * 1000 * KTM), 1 / 1.2056) * KAP * 1e6 / beam(Z);
+const $ = id => document.getElementById(id);
+const lim = () => ({lo: st.min, hi: st.max / 100 * st.T});
+const status = p => { const l = lim(); return p < l.lo ? 'cold' : p > l.hi ? 'hot' : 'ok'; };
+const P0 = () => pen(st.P, st.S, st.Z);
+const RNG = {P: [200, 4000], S: [20, 200], Z: [0, 10]}, NM = {P: 'Laser power, W', S: 'Weld speed, mm/s', Z: 'Defocus Z, mm'}, UN = {P: ' W', S: ' mm/s', Z: ' mm'};
+const STEP = {P: 50, S: 5, Z: 0.1}, DEC = {P: 0, S: 0, Z: 1};
+
+/* =============================================================== i18n */
+const BM = {title: 'Simulator Tetingkap Proses Kimpalan Laser Edge Fillet', subtitle: 'Model penembusan empirikal untuk kimpalan laser edge fillet kepingan logam automotif · berjalan sepenuhnya dalam pelayar', bMat: 'Kepingan keluli automotif',
+ hSet: 'Tetapan kimpalan', pw: 'Kuasa laser', spd: 'Kelajuan kimpalan', def: 'Nyahfokus (arah Z)', d0: 'Diameter bintik laser (awal)', thk: 'Ketebalan kepingan bawah (asas)', thu: 'Ketebalan kepingan atas', yo: 'Offset Y dari tepi kepingan atas',
+ hFix: 'Peralatan & bahan (tetap)', laser: 'Laser', wl: 'Panjang gelombang', bq: 'Parameter alur M', mat: 'Bahan', matV: 'Kepingan logam automotif', joint: 'Sambungan', jointV: 'Edge fillet (lap)',
+ hCrit: 'Tetingkap diterima', minP: 'Penembusan minimum', maxP: 'Maksimum (% ketebalan asas)', critNote: 'Penerimaan daripada kalkulator: 0.3 mm < P < 90% ketebalan kepingan asas. Di bawah minimum berisiko kurang lakuran; melebihi maksimum, kimpalan boleh menembusi permukaan bawah.', sug: 'Cadangkan kuasa untuk kelajuan ini',
+ kP: 'Kedalaman penembusan', kPct: 'daripada ketebalan asas', kSt: 'Status', kB: 'Diameter bintik (akhir)', kHI: 'Tenaga per panjang', t1: 'Tetingkap proses', t2: 'Tetingkap 3D', t3: 'Keratan kimpalan', t4: 'Hirisan', t5: 'Model & nota',
+ mGrid: 'Grid', mSmooth: 'Peta licin', lOk: 'Diterima', lOk2: 'Diterima (warna = penembusan)', lCold: 'Penembusan terlalu rendah', lHot: 'Terlalu dalam / risiko tembus', heatNote: 'Klik satu sel untuk menetapkan titik operasi. Nilai ialah kedalaman penembusan dalam mm pada nyahfokus dan saiz bintik semasa.',
+ sAxL: 'Satah hirisan pada', sLink: 'Ikut titik operasi', sLobe: 'Tunjuk permukaan had', l3d: 'Titik operasi', n3d: 'Kiri: permukaan biru ialah had penembusan minimum dan permukaan merah ialah had tembus; ruang di antara ialah lobus kimpalan diterima. Satah ialah hirisan, berwarna mengikut penembusan di dalam lobus. Seret untuk putar, skrol atau cubit untuk zum. Kanan: hirisan yang sama sebagai peta 2D; klik untuk mengalih titik operasi.', reset: 'Set semula paparan',
+ nSec: 'Keratan rentas kimpalan laser edge fillet pada sambungan lap (alur bergerak ke dalam halaman). Hanya kedalaman penembusan yang dikira; bentuk zon lakuran adalah skematik. Pertumbuhan masa mengikut D(t) = P·√(t/T).', pause: 'Jeda', play: 'Main',
+ nS1: 'Penembusan lawan kuasa laser pada kelajuan dan nyahfokus terpilih.', nS2: 'Penembusan lawan kelajuan pada kuasa dan nyahfokus terpilih.', nS3: 'Penembusan lawan nyahfokus (melalui perubahan saiz bintik).', nS4: 'Diameter bintik lawan nyahfokus.',
+ hModel: 'Model', m1: 'd kedalaman penembusan, P kuasa laser (W), K kekonduksian terma (45 W/m·K), Tm suhu lebur (1723), V kelajuan kimpalan (m/s), b diameter alur laser (m), κ resapan terma (0.9, seperti dalam kalkulator). Kalkulator membahagi hasil dengan 1000 untuk mm, dan aplikasi ini menghasilkannya semula dengan tepat.', m2: 'Diameter bintik selepas nyahfokus Z (mm), dengan λ dalam mm, bintik awal D0 dan parameter alur M. Saiz bintik daripada optik: s = 1.27·M²·λ·f / d (M² = 23, f = 200 mm, d = 10 mm memberi 0.602 mm).',
+ hNotes: 'Nota daripada kalkulator', n1: 'Nilai bertanda (*) diperoleh daripada spesifikasi peralatan laser.', n2: 'Parameter utama: diameter bintik laser, kuasa laser dan kelajuan kimpalan.', n3: 'Diameter bintik boleh dilaraskan dengan nilai nyahfokus dalam Z (lalai 0).', n4: 'Penerimaan: 0.3 mm < P < 90% ketebalan kepingan asas.', n5: 'Terpakai untuk kepingan logam automotif sahaja.', n6: 'Pelarasan offset Y: sehingga 0.3 mm dari tepi panel kepingan atas. Ia ditunjukkan dalam paparan keratan tetapi bukan sebahagian daripada persamaan.',
+ warn: 'Alat pembelajaran dan pembangunan proses berdasarkan kalkulator kilang empirikal. Sah hanya untuk laser, kepingan automotif dan jenis sambungan yang dinyatakan. Ia bukan spesifikasi prosedur kimpalan. Sahkan dengan kimpalan ujian dan pemeriksaan makro keratan.', foot: 'untuk pembelajaran dan pembangunan proses',
+ ok: 'DITERIMA', cold: 'TERLALU RENDAH', hot: 'TERLALU DALAM', winP: 'Pada kelajuan dan nyahfokus ini, kuasa diterima', winS: 'Pada kuasa ini, kelajuan diterima', none: 'tiada', cells: 'sel diterima', lack: 'KURANG LAKURAN', burn: 'TEMBUS KE BAWAH', sheetU: 'Kepingan atas', sheetL: 'Kepingan bawah'};
+const EN = {}; document.querySelectorAll('[data-i]').forEach(e => EN[e.dataset.i] = e.innerHTML);
+Object.assign(EN, {ok: 'OK', cold: 'TOO LOW', hot: 'TOO DEEP', winP: 'At this speed and defocus, acceptable power', winS: 'At this power, acceptable speed', none: 'none', cells: 'acceptable cells', lack: 'LACK OF FUSION', burn: 'BREAK-THROUGH', sheetU: 'Upper sheet', sheetL: 'Lower sheet', pause: 'Pause', play: 'Play', sAx: 'Slice plane at fixed'});
+const tr = k => (st.lang === 'bm' ? BM[k] : EN[k]) || EN[k] || k;
+function applyLang() { document.documentElement.lang = st.lang === 'bm' ? 'ms' : 'en'; document.querySelectorAll('[data-i]').forEach(e => { e.innerHTML = tr(e.dataset.i); }); $('l-en').classList.toggle('on', st.lang === 'en'); $('l-bm').classList.toggle('on', st.lang === 'bm'); $('bPlay').innerHTML = tr(playing ? 'pause' : 'play'); update(); }
+
+/* =============================================================== colours + helpers */
+const COL = {ok: '#c6efce', cold: '#fde3a7', hot: '#ffc7ce'}, TXT = {ok: '#1d6b35', cold: '#8a5a00', hot: '#9c1c2a'};
+const SCL = [[165, 212, 106], [74, 163, 240], [240, 140, 176]];
+function pcol(P) { const l = lim(); if (P < l.lo) return [207, 214, 223]; if (P > l.hi) return [255, 122, 0]; const t = (P - l.lo) / (l.hi - l.lo) * 2, k = Math.min(1, Math.floor(t)), f = Math.min(1, t - k), A = SCL[k], B = SCL[k + 1]; return [0, 1, 2].map(i => Math.round(A[i] + (B[i] - A[i]) * f)); }
+const rgb = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a === undefined ? 1 : a) + ')';
+function fit(c, ratio) { const w = c.parentElement.clientWidth - (c.parentElement.classList.contains('card') ? 28 : 0), dpr = Math.min(2, window.devicePixelRatio || 1), h = Math.round(w * ratio); if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); } c.style.height = h + 'px'; return {w, h, dpr}; }
+
+/* =============================================================== process-window heat-map (grid like the factory sheet) */
+const SPEEDS = [25, 50, 75, 100, 125, 150, 175], POWERS = [3000, 2700, 2400, 2100, 1800, 1500, 1200, 900, 600, 300];
+const HX = [12.5, 187.5], HY = [150, 3150]; let heatGeo = null;
+function drawHeat() {
+  const c = $('cHeat'), {w, h, dpr} = fit(c, 0.64), x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+  const L = 62, R = 12, T = 12, B = 50, gw = w - L - R, gh = h - T - B, cw = gw / 7, ch = gh / 10; heatGeo = {L, T, cw, ch, gw, gh};
+  const xS = S => L + (S - HX[0]) / (HX[1] - HX[0]) * gw, yP = P => T + (HY[1] - P) / (HY[1] - HY[0]) * gh;
+  if (st.mode === 'grid') {
+    x.font = `600 ${Math.max(10, Math.min(14, cw / 5))}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (let r = 0; r < 10; r++) for (let q = 0; q < 7; q++) { const P = pen(POWERS[r], SPEEDS[q], st.Z), s = status(P); x.fillStyle = COL[s]; x.fillRect(L + q * cw, T + r * ch, cw, ch);
+      x.strokeStyle = 'rgba(0,0,0,0.18)'; x.setLineDash([3, 3]); x.strokeRect(L + q * cw, T + r * ch, cw, ch); x.setLineDash([]); x.fillStyle = TXT[s]; x.fillText(P.toFixed(3), L + (q + 0.5) * cw, T + (r + 0.5) * ch); }
+  } else {
+    const iw = Math.round(gw * dpr), ih = Math.round(gh * dpr), img = x.createImageData(iw, ih), d = img.data, l = lim();
+    for (let py = 0; py < ih; py++) { const P = HY[1] - (py + 0.5) / ih * (HY[1] - HY[0]); for (let px = 0; px < iw; px++) { const S = HX[0] + (px + 0.5) / iw * (HX[1] - HX[0]), p = pen(P, S, st.Z), s = p < l.lo ? [253, 227, 167] : p > l.hi ? [255, 199, 206] : [198, 239, 206], k = (py * iw + px) * 4; d[k] = s[0]; d[k + 1] = s[1]; d[k + 2] = s[2]; d[k + 3] = 255; } }
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.putImageData(img, Math.round(L * dpr), Math.round(T * dpr)); x.restore();
+    for (const lv of [l.lo, l.hi]) { x.strokeStyle = lv === l.lo ? '#b7791f' : '#b91c1c'; x.lineWidth = 1.5; x.beginPath(); let first = true;
+      for (let S = HX[0]; S <= HX[1]; S += 2) { const P = Pfor(lv, S, st.Z); if (P > HY[1] || P < HY[0]) { first = true; continue; } const X = xS(S), Y = yP(P); if (first) { x.moveTo(X, Y); first = false; } else x.lineTo(X, Y); } x.stroke(); }
+  }
+  x.fillStyle = '#8fa2c0'; x.font = '12px system-ui'; x.textAlign = 'right'; x.textBaseline = 'middle'; POWERS.forEach((P, r) => x.fillText(P, L - 8, T + (r + 0.5) * ch));
+  x.textAlign = 'center'; x.textBaseline = 'top'; SPEEDS.forEach((S, q) => x.fillText(S, L + (q + 0.5) * cw, T + gh + 6));
+  x.fillText('Weld speed, mm/s', L + gw / 2, T + gh + 26); x.save(); x.translate(14, T + gh / 2); x.rotate(-Math.PI / 2); x.fillText('Laser power, W', 0, 0); x.restore();
+  const mx = xS(st.S), my = yP(st.P);
+  if (st.mode === 'grid') { const q = Math.max(0, Math.min(6, Math.round(st.S / 25) - 1)), r = Math.max(0, Math.min(9, Math.round((3000 - st.P) / 300))); x.strokeStyle = '#0b1220'; x.lineWidth = 2.5; x.strokeRect(L + q * cw + 1, T + r * ch + 1, cw - 2, ch - 2); }
+  x.strokeStyle = 'rgba(11,18,32,.55)'; x.lineWidth = 1; x.beginPath(); x.moveTo(mx, T); x.lineTo(mx, T + gh); x.moveTo(L, my); x.lineTo(L + gw, my); x.stroke();
+  x.fillStyle = '#0b1220'; x.beginPath(); x.arc(mx, my, 7, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(mx, my, 4.5, 0, 7); x.fill();
+}
+$('cHeat').addEventListener('pointerdown', e => {
+  if (!heatGeo) return; const r = e.target.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, g = heatGeo;
+  if (x < g.L || x > g.L + g.gw || y < g.T || y > g.T + g.gh) return;
+  if (st.mode === 'grid') { st.S = SPEEDS[Math.floor((x - g.L) / g.cw)]; st.P = POWERS[Math.floor((y - g.T) / g.ch)]; }
+  else { st.S = Math.round((HX[0] + (x - g.L) / g.gw * (HX[1] - HX[0])) / 5) * 5; st.P = Math.round((HY[1] - (y - g.T) / g.gh * (HY[1] - HY[0])) / 50) * 50; }
+  st.S = Math.max(RNG.S[0], Math.min(RNG.S[1], st.S)); st.P = Math.max(RNG.P[0], Math.min(RNG.P[1], st.P)); syncCtl(); update();
+});
+
+/* =============================================================== 3D weld lobe: P x S x Z with slice plane */
+const V3 = {az: -0.7, el: 0.5, zoom: 1}, nrm = (k, v) => -1 + 2 * (v - RNG[k][0]) / (RNG[k][1] - RNG[k][0]), sl = {ax: 'Z', link: true, val: 1, lobe: true};
+const sliceVal = () => sl.link ? st[sl.ax] : sl.val;
+function slicePt(ax, u, v, val) { const o = {S: st.S, P: st.P, Z: st.Z}; o[ax] = val; const fr = ax === 'Z' ? ['S', 'P'] : ax === 'P' ? ['S', 'Z'] : ['P', 'Z']; o[fr[0]] = RNG[fr[0]][0] + u * (RNG[fr[0]][1] - RNG[fr[0]][0]); o[fr[1]] = RNG[fr[1]][0] + v * (RNG[fr[1]][1] - RNG[fr[1]][0]); return o; }
+const penO = o => pen(o.P, o.S, o.Z);
+function syncSlice() { const ax = sl.ax, r = RNG[ax], sd = $('sSl'); sd.min = r[0]; sd.max = r[1]; sd.step = STEP[ax]; if (sl.link) sl.val = st[ax]; sd.value = sl.val; $('cLink').checked = sl.link;
+  $('vSl').textContent = (+sl.val).toFixed(DEC[ax]) + UN[ax]; $('sSlLab').textContent = tr('sAx') + ' ' + NM[ax]; }
+function draw3D() {
+  syncSlice(); const c = $('c3d'), {w, h, dpr} = fit(c, 0.95), x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+  const ca = Math.cos(V3.az), sa = Math.sin(V3.az), ce = Math.cos(V3.el), se = Math.sin(V3.el), sc = Math.min(w, h * 1.25) * 0.27 * V3.zoom, ZH = 1.1;
+  const prj = (X, Y, Z) => { const x1 = X * ca - Y * sa, y1 = X * sa + Y * ca, y2 = y1 * se + (Z - ZH / 2) * ce, dep = y1 * ce - (Z - ZH / 2) * se; return [w / 2 + x1 * sc, h * 0.52 - y2 * sc, dep]; };
+  const W = (S, Zd, P) => prj(nrm('S', S), nrm('Z', Zd), (nrm('P', P) + 1) / 2 * ZH);
+  const items = [], ax = sl.ax, val = sliceVal(), l = lim();
+  const add = (pts, fill, alpha, line) => items.push({p: pts, dep: (pts[0][2] + pts[1][2] + pts[2][2] + pts[3][2]) / 4, fill, alpha, line});
+  if (sl.lobe) for (const [lv, col] of [[l.lo, [96, 150, 240]], [l.hi, [235, 80, 100]]]) {
+    const NS = 22, NZ = 14, Zg = []; for (let i = 0; i <= NS; i++) { Zg[i] = []; for (let j = 0; j <= NZ; j++) Zg[i][j] = Math.max(RNG.P[0], Math.min(RNG.P[1], Pfor(lv, RNG.S[0] + (RNG.S[1] - RNG.S[0]) * i / NS, RNG.Z[1] * j / NZ))); }
+    for (let i = 0; i < NS; i++) for (let j = 0; j < NZ; j++) { const S0 = RNG.S[0] + (RNG.S[1] - RNG.S[0]) * i / NS, S1 = RNG.S[0] + (RNG.S[1] - RNG.S[0]) * (i + 1) / NS, D0 = RNG.Z[1] * j / NZ, D1 = RNG.Z[1] * (j + 1) / NZ, sh = 0.7 + 0.3 * Math.min(1, (Zg[i][j] - RNG.P[0]) / (RNG.P[1] - RNG.P[0]));
+      add([W(S0, D0, Zg[i][j]), W(S1, D0, Zg[i + 1][j]), W(S1, D1, Zg[i + 1][j + 1]), W(S0, D1, Zg[i][j + 1])], rgb(col.map(v => v * sh | 0)), 0.55, 'rgba(255,255,255,0.12)'); } }
+  const N = 28;
+  for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) { const u0 = a / N, u1 = (a + 1) / N, v0 = b / N, v1 = (b + 1) / N, pp = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const o = slicePt(ax, u, v, val); return W(o.S, o.Z, o.P); }), pc = penO(slicePt(ax, (u0 + u1) / 2, (v0 + v1) / 2, val)), inw = pc >= l.lo && pc <= l.hi;
+    add(pp, inw ? rgb(pcol(pc)) : 'rgb(150,160,175)', inw ? 0.85 : 0.35, 'rgba(8,14,28,0.12)'); }
+  items.sort((a, b) => b.dep - a.dep);
+  x.strokeStyle = '#2b3b5e'; x.lineWidth = 1; const bx = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => [RNG.S[a], RNG.Z[b]]);
+  x.fillStyle = 'rgba(80,110,160,0.10)'; x.beginPath(); bx.forEach((q, k) => { const p = W(q[0], q[1], RNG.P[0]); k ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.closePath(); x.fill(); x.stroke();
+  bx.forEach(q => { const a = W(q[0], q[1], RNG.P[0]), b = W(q[0], q[1], RNG.P[1]); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); });
+  for (const it of items) { x.beginPath(); it.p.forEach((p, k) => k ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.globalAlpha = it.alpha; x.fillStyle = it.fill; x.fill(); x.globalAlpha = 1; x.strokeStyle = it.line; x.lineWidth = 0.5; x.stroke(); }
+  const op = W(st.S, st.Z, st.P); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(op[0], op[1] - 8); x.lineTo(op[0] + 7, op[1]); x.lineTo(op[0], op[1] + 8); x.lineTo(op[0] - 7, op[1]); x.closePath(); x.fill(); x.strokeStyle = '#0b1220'; x.lineWidth = 2; x.stroke();
+  x.fillStyle = '#9fb3d1'; x.font = '12px system-ui'; x.textAlign = 'center';
+  let p = W(210, 0, RNG.P[0]); x.fillText('Speed 20→200 mm/s', p[0], p[1] + 20); p = W(400, 5, RNG.P[0]); x.fillText('Defocus 0→10 mm', p[0] + 50, p[1] + 6);
+  p = W(20, 0, RNG.P[1]); x.textAlign = 'right'; x.fillText(RNG.P[1] + ' W', p[0] - 5, p[1] + 4); p = W(20, 0, RNG.P[0]); x.fillText(RNG.P[0] + ' W', p[0] - 5, p[1] + 4);
+  x.textAlign = 'left'; [['Min limit', 'rgb(96,150,240)'], ['Break-through', 'rgb(235,80,100)'], ['Slice plane', 'rgb(150,160,175)']].forEach((q, k) => { x.fillStyle = q[1]; x.fillRect(10 + k * 105, 9, 10, 10); x.fillStyle = '#c9d6ea'; x.fillText(q[0], 24 + k * 105, 18); });
+  drawSlice2D();
+}
+let sGeo = null;
+function contours(fn, level, n) { const f = [], seg = []; for (let i = 0; i <= n; i++) { f[i] = []; for (let j = 0; j <= n; j++) f[i][j] = fn(i / n, j / n) - level; }
+  const ip = (a, b, fa, fb) => a + (b - a) * (fa / (fa - fb));
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = f[i][j], b = f[i + 1][j], c = f[i + 1][j + 1], d = f[i][j + 1], x0 = i / n, x1 = (i + 1) / n, y0 = j / n, y1 = (j + 1) / n, p = [];
+    if ((a < 0) !== (b < 0)) p.push([ip(x0, x1, a, b), y0]); if ((b < 0) !== (c < 0)) p.push([x1, ip(y0, y1, b, c)]); if ((c < 0) !== (d < 0)) p.push([ip(x1, x0, c, d), y1]); if ((d < 0) !== (a < 0)) p.push([x0, ip(y1, y0, d, a)]);
+    if (p.length === 2) seg.push([p[0], p[1]]); else if (p.length === 4) { seg.push([p[0], p[1]]); seg.push([p[2], p[3]]); } }
+  return seg; }
+function drawSlice2D() {
+  const c = $('cV2'), {w, h, dpr} = fit(c, 0.95), x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+  const ax = sl.ax, val = sliceVal(), fr = ax === 'Z' ? ['S', 'P'] : ax === 'P' ? ['S', 'Z'] : ['P', 'Z'], L = 58, R = 66, T = 28, B = 44, gw = w - L - R, gh = h - T - B, l = lim();
+  sGeo = {L, T, gw, gh, fr, ax}; const fn = (u, v) => penO(slicePt(ax, u, v, val));
+  const iw = Math.max(2, Math.round(gw * dpr / 2)), ih = Math.max(2, Math.round(gh * dpr / 2)), img = x.createImageData(iw, ih), d = img.data;
+  for (let py = 0; py < ih; py++) for (let px = 0; px < iw; px++) { const cc = pcol(fn((px + 0.5) / iw, 1 - (py + 0.5) / ih)), k = (py * iw + px) * 4; d[k] = cc[0]; d[k + 1] = cc[1]; d[k + 2] = cc[2]; d[k + 3] = 255; }
+  const tmp = document.createElement('canvas'); tmp.width = iw; tmp.height = ih; tmp.getContext('2d').putImageData(img, 0, 0); x.imageSmoothingEnabled = false; x.drawImage(tmp, L, T, gw, gh); x.imageSmoothingEnabled = true;
+  const X = u => L + u * gw, Y = v => T + gh - v * gh, nn = 60, step = l.hi - l.lo > 1.2 ? 0.2 : 0.1; x.font = '10.5px system-ui'; x.textAlign = 'center';
+  for (let lv = step; lv < 2.2; lv += step) { const sg = contours(fn, lv, nn); if (!sg.length) continue; x.strokeStyle = 'rgba(40,50,70,0.55)'; x.lineWidth = 0.9; x.beginPath(); sg.forEach(q => { x.moveTo(X(q[0][0]), Y(q[0][1])); x.lineTo(X(q[1][0]), Y(q[1][1])); }); x.stroke();
+    const m = sg[Math.floor(sg.length * 0.5)]; if (m) { x.fillStyle = '#1c2638'; x.fillText(lv.toFixed(1), X((m[0][0] + m[1][0]) / 2), Y((m[0][1] + m[1][1]) / 2) - 2); } }
+  const sgLo = contours(fn, l.lo, nn), sgHi = contours(fn, l.hi, nn);
+  x.strokeStyle = '#15337a'; x.lineWidth = 3; x.beginPath(); sgLo.forEach(q => { x.moveTo(X(q[0][0]), Y(q[0][1])); x.lineTo(X(q[1][0]), Y(q[1][1])); }); x.stroke();
+  x.strokeStyle = '#d4182c'; x.lineWidth = 2.6; x.setLineDash([7, 5]); x.beginPath(); sgHi.forEach(q => { x.moveTo(X(q[0][0]), Y(q[0][1])); x.lineTo(X(q[1][0]), Y(q[1][1])); }); x.stroke(); x.setLineDash([]);
+  x.strokeStyle = '#2b3b5e'; x.lineWidth = 1; x.strokeRect(L, T, gw, gh);
+  x.fillStyle = '#8fa2c0'; x.font = '11.5px system-ui'; x.textAlign = 'right';
+  for (let i = 0; i <= 5; i++) { const r = RNG[fr[1]], v = r[0] + (r[1] - r[0]) * i / 5; x.fillText(fr[1] === 'Z' ? v.toFixed(0) : Math.round(v), L - 5, T + gh - gh * i / 5 + 4); }
+  x.textAlign = 'center'; for (let i = 0; i <= 5; i++) { const r = RNG[fr[0]], v = r[0] + (r[1] - r[0]) * i / 5; x.fillText(Math.round(v), L + gw * i / 5, T + gh + 15); }
+  x.fillText(NM[fr[0]], L + gw / 2, h - 6); x.save(); x.translate(12, T + gh / 2); x.rotate(-Math.PI / 2); x.fillText(NM[fr[1]], 0, 0); x.restore();
+  const mx = X((st[fr[0]] - RNG[fr[0]][0]) / (RNG[fr[0]][1] - RNG[fr[0]][0])), my = Y((st[fr[1]] - RNG[fr[1]][0]) / (RNG[fr[1]][1] - RNG[fr[1]][0]));
+  x.strokeStyle = '#0b1220'; x.lineWidth = 2; x.beginPath(); x.moveTo(mx - 9, my); x.lineTo(mx + 9, my); x.moveTo(mx, my - 9); x.lineTo(mx, my + 9); x.stroke();
+  const cbx = L + gw + 16, cbw = 14, cbh = gh * 0.78, cby = T + (gh - cbh) / 2, vmax = l.hi * 1.15; x.textAlign = 'left'; x.fillStyle = '#c9d6ea'; x.font = '11px system-ui'; x.fillText('Pen. (mm)', cbx - 4, cby - 8);
+  for (let py = 0; py < cbh; py++) { x.fillStyle = rgb(pcol(vmax - (py / cbh) * vmax)); x.fillRect(cbx, cby + py, cbw, 1.5); }
+  [0, l.lo, (l.lo + l.hi) / 2, l.hi].forEach(v => { const yy = cby + (1 - v / vmax) * cbh; x.fillStyle = '#c9d6ea'; x.fillText(v.toFixed(2), cbx + cbw + 4, yy + 4); x.fillRect(cbx + cbw, yy, 3, 1); });
+  x.fillStyle = '#c9d6ea'; x.font = '600 12.5px system-ui'; x.fillText('2D weld lobe at ' + NM[ax].split(',')[0] + ' = ' + (+val).toFixed(DEC[ax]) + UN[ax], L, 16);
+}
+$('cV2').addEventListener('pointerdown', e => { if (!sGeo) return; const r = e.target.getBoundingClientRect(), g = sGeo, u = (e.clientX - r.left - g.L) / g.gw, v = 1 - (e.clientY - r.top - g.T) / g.gh; if (u < 0 || u > 1 || v < 0 || v > 1) return;
+  const o = slicePt(g.ax, u, v, 0), a = g.fr[0], b = g.fr[1], rd = (k, q) => Math.round(q / STEP[k]) * STEP[k]; st[a] = +rd(a, o[a]).toFixed(1); st[b] = +rd(b, o[b]).toFixed(1); syncCtl(); update(); });
+$('sAx').addEventListener('change', e => { sl.ax = e.target.value; if (!sl.link) sl.val = st[sl.ax]; draw3D(); });
+$('cLink').addEventListener('change', e => { sl.link = e.target.checked; if (!sl.link) sl.val = st[sl.ax]; draw3D(); });
+$('cLobe').addEventListener('change', e => { sl.lobe = e.target.checked; draw3D(); });
+$('sSl').addEventListener('input', e => { sl.link = false; sl.val = parseFloat(e.target.value); draw3D(); });
+(function () { const c = $('c3d'); let last = null, pin = new Map(), d0 = 0;
+  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); pin.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY]; if (pin.size === 2) { const v = [...pin.values()]; d0 = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); } });
+  c.addEventListener('pointermove', e => { if (!pin.has(e.pointerId)) return; pin.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pin.size === 2) { const v = [...pin.values()], d = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); if (d0) V3.zoom = Math.max(0.5, Math.min(2.5, V3.zoom * d / d0)); d0 = d; }
+    else { V3.az += (e.clientX - last[0]) * 0.008; V3.el = Math.max(0.05, Math.min(1.45, V3.el + (e.clientY - last[1]) * 0.008)); last = [e.clientX, e.clientY]; } draw3D(); });
+  const up = e => { pin.delete(e.pointerId); d0 = 0; last = pin.size ? [...pin.values()][0] : null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  c.addEventListener('wheel', e => { e.preventDefault(); V3.zoom = Math.max(0.5, Math.min(2.5, V3.zoom * (e.deltaY < 0 ? 1.08 : 0.93))); draw3D(); }, {passive: false});
+  $('b3dReset').onclick = () => { V3.az = -0.7; V3.el = 0.5; V3.zoom = 1; draw3D(); }; })();
+
+/* =============================================================== weld cross-section animation (edge fillet, lap joint) */
+let playing = true, animT = 0, lastF = 0;
+function drawSection(now) {
+  const c = $('cSec'), {w, h, dpr} = fit(c, 0.62), x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+  const P = P0(), s = status(P), l = lim(), tl = st.T, tu = st.Tu, b = beam(st.Z), ppm = Math.min(120, (h * 0.34) / (tl + 0.6), (h * 0.2) / tu), y0 = h * 0.58, xe = w * 0.44;
+  const Tcycle = 3.4, tt = animT % Tcycle, Dt = P * Math.sqrt(Math.min(tt, 2.6) / 2.6), burn = Dt >= tl, xb = xe + st.Yo * ppm;
+  const bg = x.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0c1424'); bg.addColorStop(1, '#101b30'); x.fillStyle = bg; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#9fb0c4'; x.fillRect(w * 0.04, y0 - tu * ppm, xe - w * 0.04, tu * ppm); x.fillStyle = '#a9b8cb'; x.fillRect(w * 0.04, y0, w * 0.92, tl * ppm);
+  x.strokeStyle = '#5b6b82'; x.lineWidth = 1; x.strokeRect(w * 0.04, y0 - tu * ppm, xe - w * 0.04, tu * ppm); x.strokeRect(w * 0.04, y0, w * 0.92, tl * ppm);
+  // fusion zone: wide at top, narrowing with depth (like the macro photo)
+  const wt = Math.max(0.55, b * 1.25 + 0.2) * ppm, wd = Math.max(0.12, b * 0.45) * ppm, top = y0 - tu * ppm * 0.9, bot = y0 + Dt * ppm;
+  const fz = () => { x.beginPath(); x.moveTo(xb - wt, top); x.bezierCurveTo(xb - wt, y0 - tu * ppm * 0.2, xb - wd * 1.4, y0 + (bot - y0) * 0.35, xb, bot); x.bezierCurveTo(xb + wd * 1.4, y0 + (bot - y0) * 0.35, xb + wt * 0.9, y0 - tu * ppm * 0.2, xb + wt * 0.9, top + tu * ppm * 0.25); x.quadraticCurveTo(xb + wt * 0.4, top - 4, xb - wt, top); x.closePath(); };
+  x.save(); x.beginPath(); x.rect(0, 0, w, burn ? h : y0 + tl * ppm); x.clip();
+  x.fillStyle = 'rgba(214,160,90,0.4)'; x.save(); x.translate(xb, y0); x.scale(1.22, 1.25); x.translate(-xb, -y0); fz(); x.fill(); x.restore();
+  const g = x.createLinearGradient(0, top, 0, bot); g.addColorStop(0, '#fff3c4'); g.addColorStop(0.45, s === 'hot' ? '#ff6a4d' : '#ffa733'); g.addColorStop(1, s === 'hot' ? '#c8321f' : '#e07b12'); x.fillStyle = g; fz(); x.fill(); x.restore();
+  // limits
+  x.setLineDash([6, 5]); x.lineWidth = 1.5; x.strokeStyle = '#fbbf24'; x.beginPath(); x.moveTo(xe - 150, y0 + l.lo * ppm); x.lineTo(w * 0.96, y0 + l.lo * ppm); x.stroke();
+  const yh = y0 + Math.min(l.hi, tl * 1.05) * ppm; x.strokeStyle = '#f87171'; x.beginPath(); x.moveTo(xe - 150, yh); x.lineTo(w * 0.96, yh); x.stroke(); x.setLineDash([]);
+  x.font = '12px system-ui'; x.textAlign = 'right'; x.fillStyle = '#fbbf24'; x.fillText('min ' + l.lo.toFixed(2) + ' mm', w * 0.955, y0 + l.lo * ppm - 4); x.fillStyle = '#f87171'; x.fillText('max ' + l.hi.toFixed(2) + ' mm', w * 0.955, yh + 14);
+  if (burn) { x.fillStyle = '#ff7a59'; for (let i = 0; i < 5; i++) { x.beginPath(); x.arc(xb + Math.sin(now / 130 + i * 2.1) * wd * 2, y0 + tl * ppm + 6 + ((now / 9 + i * 23) % 60), 3, 0, 7); x.fill(); } }
+  // laser beam (red) converging onto the edge, with the defocused spot width at the surface
+  const bw = Math.max(b * ppm, 3), tw = Math.max(bw * 3.2, 36), ytop = Math.max(34, top - 150), pulse = 0.75 + 0.25 * Math.sin(now / 60);
+  const bgd = x.createLinearGradient(0, ytop, 0, top); bgd.addColorStop(0, 'rgba(255,40,60,0.10)'); bgd.addColorStop(1, 'rgba(255,70,90,' + (0.7 * pulse).toFixed(2) + ')'); x.fillStyle = bgd;
+  x.beginPath(); x.moveTo(xb - tw, ytop); x.lineTo(xb + tw, ytop); x.lineTo(xb + bw / 2, top); x.lineTo(xb - bw / 2, top); x.closePath(); x.fill();
+  x.fillStyle = '#4b5b73'; x.fillRect(xb - tw - 4, ytop - 16, tw * 2 + 8, 16); x.fillStyle = '#7b8aa0'; x.fillRect(xb - tw - 4, ytop - 16, tw * 2 + 8, 4);
+  const ag = x.createRadialGradient(xb, top, 1, xb, top, 22); ag.addColorStop(0, 'rgba(255,255,255,0.95)'); ag.addColorStop(0.4, 'rgba(255,120,150,0.6)'); ag.addColorStop(1, 'rgba(255,80,120,0)'); x.fillStyle = ag; x.beginPath(); x.arc(xb, top, 22, 0, 7); x.fill();
+  // labels
+  x.fillStyle = '#c9d6ea'; x.textAlign = 'left'; x.font = '12px system-ui'; x.fillText(tr('sheetU') + ' ' + tu.toFixed(2) + ' mm', w * 0.05, y0 - tu * ppm - 8); x.fillText(tr('sheetL') + ' ' + tl.toFixed(2) + ' mm', w * 0.05, y0 + tl * ppm + 16);
+  x.beginPath(); x.arc(w * 0.07, h * 0.1, 8, 0, 7); x.strokeStyle = '#c9d6ea'; x.stroke(); x.beginPath(); x.arc(w * 0.07, h * 0.1, 2.5, 0, 7); x.fill(); x.fillText('V = ' + st.S + ' mm/s   P = ' + st.P + ' W   spot Ø ' + b.toFixed(2) + ' mm   Y offset ' + st.Yo.toFixed(2) + ' mm', w * 0.07 + 16, h * 0.1 + 4);
+  x.font = '600 14px system-ui'; x.fillStyle = {ok: '#34d399', cold: '#fbbf24', hot: '#f87171'}[s]; x.fillText('d(t) = ' + Dt.toFixed(2) + ' mm  /  d = ' + P.toFixed(2) + ' mm', w * 0.05, h * 0.94);
+  x.textAlign = 'right'; x.fillText(s === 'ok' ? tr('ok') : s === 'cold' ? tr('lack') : tr('burn'), w * 0.96, h * 0.94);
+}
+function frame(now) { const dt = lastF ? Math.min(0.1, (now - lastF) / 1000) : 0; lastF = now; if ($('p3').classList.contains('on')) { if (playing) animT += dt; drawSection(now); } requestAnimationFrame(frame); }
+
+/* =============================================================== slices */
+function lineChart(cv, xs, ys, xl, yl, cur, bandLo, bandHi, color, noBand) {
+  const {w, h, dpr} = fit(cv, 0.7), x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+  const L = 50, R = 12, T = 14, B = 40, gw = w - L - R, gh = h - T - B, x0 = xs[0], x1 = xs[xs.length - 1], ym = Math.max(...ys, noBand ? 0 : bandHi * 1.1, 0.4) * 1.0, X = v => L + (v - x0) / (x1 - x0) * gw, Y = v => T + gh - v / ym * gh;
+  if (!noBand) { x.fillStyle = 'rgba(52,211,153,0.16)'; x.fillRect(L, Y(bandHi), gw, Y(bandLo) - Y(bandHi)); }
+  x.strokeStyle = '#25324d'; x.lineWidth = 1; x.fillStyle = '#8fa2c0'; x.font = '11.5px system-ui'; x.textAlign = 'right';
+  for (let i = 0; i <= 5; i++) { const v = ym * i / 5; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(L + gw, Y(v)); x.stroke(); x.fillText(v.toFixed(2), L - 5, Y(v) + 4); }
+  x.textAlign = 'center'; for (let i = 0; i <= 5; i++) { const v = x0 + (x1 - x0) * i / 5; x.fillText(+v.toFixed(1), X(v), T + gh + 16); }
+  x.fillText(xl, L + gw / 2, h - 6); x.save(); x.translate(11, T + gh / 2); x.rotate(-Math.PI / 2); x.fillText(yl, 0, 0); x.restore();
+  x.strokeStyle = color; x.lineWidth = 2.5; x.beginPath(); xs.forEach((v, i) => i ? x.lineTo(X(v), Y(ys[i])) : x.moveTo(X(v), Y(ys[i]))); x.stroke();
+  const k0 = Math.max(0, Math.min(xs.length - 2, xs.findIndex(v => v >= cur) - 1)), f = (cur - xs[k0]) / (xs[k0 + 1] - xs[k0]), cy = ys[k0] + (ys[k0 + 1] - ys[k0]) * Math.max(0, Math.min(1, f));
+  x.strokeStyle = 'rgba(255,255,255,.4)'; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(X(cur), T); x.lineTo(X(cur), T + gh); x.stroke(); x.setLineDash([]); x.fillStyle = '#fff'; x.beginPath(); x.arc(X(cur), Y(cy), 5, 0, 7); x.fill();
+}
+function drawSlices() { const l = lim(), r = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n), pp = r(200, 4000, 95), ss = r(20, 200, 72), zz = r(0, 10, 50);
+  lineChart($('cS1'), pp, pp.map(P => pen(P, st.S, st.Z)), 'Laser power, W  (V = ' + st.S + ' mm/s)', 'Penetration, mm', st.P, l.lo, l.hi, '#f472b6');
+  lineChart($('cS2'), ss, ss.map(S => pen(st.P, S, st.Z)), 'Weld speed, mm/s  (P = ' + st.P + ' W)', 'Penetration, mm', st.S, l.lo, l.hi, '#a78bfa');
+  lineChart($('cS3'), zz, zz.map(Z => pen(st.P, st.S, Z)), 'Defocus Z, mm', 'Penetration, mm', st.Z, l.lo, l.hi, '#38bdf8');
+  lineChart($('cS4'), zz, zz.map(Z => beam(Z)), 'Defocus Z, mm', 'Spot diameter, mm', st.Z, 0, 0, '#fbbf24', true); }
+
+/* =============================================================== readouts */
+function update() {
+  const P = P0(), s = status(P), l = lim(), tl = st.T;
+  $('kP').textContent = P.toFixed(3); $('kPct').textContent = (P / tl * 100).toFixed(0); const k = $('kSt'); k.textContent = tr(s); k.className = 'st-' + s;
+  $('kB').textContent = beam(st.Z).toFixed(3); $('kHI').textContent = (st.P / st.S).toFixed(1);
+  const pLo = Pfor(l.lo, st.S, st.Z), pHi = Pfor(l.hi, st.S, st.Z), sLo = Sfor(l.hi, st.P, st.Z), sHi = Sfor(l.lo, st.P, st.Z);
+  const clip = (a, b, lo, hi, u) => { const A = Math.max(a, lo), B = Math.min(b, hi); return A < B ? Math.round(A) + '–' + Math.round(B) + u : tr('none'); };
+  let cells = 0; for (const p of POWERS) for (const sp of SPEEDS) if (status(pen(p, sp, st.Z)) === 'ok') cells++;
+  $('win').innerHTML = tr('winP') + ': <b class="st-ok">' + clip(pLo, pHi, 120, 6000, ' W') + '</b> &nbsp;·&nbsp; ' + tr('winS') + ': <b class="st-ok">' + clip(sLo, sHi, 5, 1000, ' mm/s') + '</b> &nbsp;·&nbsp; <b>' + cells + '/70</b> ' + tr('cells');
+  const act = document.querySelector('.pane.on').id; if (act === 'p1') drawHeat(); else if (act === 'p2') draw3D(); else if (act === 'p4') drawSlices();
+}
+function syncCtl() { $('sP').value = st.P; $('sS').value = st.S; $('sZ').value = st.Z; $('sD').value = st.D0; $('sT').value = st.T; $('sTu').value = st.Tu; $('sYo').value = st.Yo; $('sMin').value = st.min; $('sMax').value = st.max;
+  $('vP').textContent = st.P; $('vS').textContent = st.S; $('vZ').textContent = (+st.Z).toFixed(1); $('vD').textContent = st.D0.toFixed(2); $('vT').textContent = st.T.toFixed(2); $('vTu').textContent = st.Tu.toFixed(2); $('vYo').textContent = st.Yo.toFixed(2); $('vMin').textContent = st.min.toFixed(2); $('vMax').textContent = st.max; }
+[['sP', 'P'], ['sS', 'S'], ['sZ', 'Z'], ['sD', 'D0'], ['sT', 'T'], ['sTu', 'Tu'], ['sYo', 'Yo'], ['sMin', 'min'], ['sMax', 'max']].forEach(([id, k]) => $(id).addEventListener('input', e => { st[k] = parseFloat(e.target.value); syncCtl(); update(); }));
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.p)); update(); if (b.dataset.p === 'p3') drawSection(performance.now()); });
+$('mGrid').onclick = () => { st.mode = 'grid'; $('mGrid').classList.add('pri'); $('mSmooth').classList.remove('pri'); update(); }; $('mSmooth').onclick = () => { st.mode = 'smooth'; $('mSmooth').classList.add('pri'); $('mGrid').classList.remove('pri'); update(); };
+$('bPlay').onclick = () => { playing = !playing; $('bPlay').innerHTML = tr(playing ? 'pause' : 'play'); };
+$('bSug').onclick = () => { const l = lim(); st.P = Math.max(RNG.P[0], Math.min(RNG.P[1], Math.round(Pfor((l.lo + l.hi) / 2, st.S, st.Z) / 50) * 50)); syncCtl(); update(); };
+$('bPrint').onclick = () => window.print();
+$('bCsv').onclick = () => { let t = 'Penetration depth (mm); defocus ' + st.Z + ' mm; spot D0 ' + st.D0 + ' mm; M 4.8\nPower W \\ Speed mm/s,' + SPEEDS.join(',') + '\n'; for (const P of POWERS) t += P + ',' + SPEEDS.map(S => pen(P, S, st.Z).toFixed(3)).join(',') + '\n';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], {type: 'text/csv'})); a.download = 'laser-process-window.csv'; document.body.appendChild(a); a.click(); a.remove(); };
+$('l-en').onclick = () => { st.lang = 'en'; applyLang(); }; $('l-bm').onclick = () => { st.lang = 'bm'; applyLang(); };
+window.addEventListener('resize', () => update());
+$('mGrid').classList.add('pri'); if (/^ms|^id/i.test(navigator.language || '')) st.lang = 'bm';
+syncCtl(); applyLang(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
